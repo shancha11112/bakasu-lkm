@@ -1,6 +1,7 @@
 #pragma once
 
 /* vivo/GKI 内核不导出 mnt_want_write / mnt_drop_write：改为运行时解析的函数指针 */
+struct vfsmount;
 extern int (*ksu_mnt_want_write_fn)(struct vfsmount *);
 extern void (*ksu_mnt_drop_write_fn)(struct vfsmount *);
 #ifndef __KSU_H_KERNEL_COMPAT
