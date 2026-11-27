@@ -1,6 +1,23 @@
 name: Build KernelSU Kernel Module
 
 on:
+  workflow_dispatch:
+    inputs:
+      kmi:
+        description: 'KMI version'
+        required: true
+        default: 'android15-6.6'
+        type: string
+      arch:
+        description: "target's architecture (arm64/x86_64)"
+        required: true
+        default: 'arm64'
+        type: string
+      ddk_release:
+        description: 'DDK release version'
+        required: false
+        default: '20260828'
+        type: string
   workflow_call:
     inputs:
       kmi:
