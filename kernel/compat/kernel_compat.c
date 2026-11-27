@@ -11,7 +11,8 @@
 #include <linux/vmalloc.h>
 #include <linux/errno.h>
 
-#include "klog.h" // IWYU pragma: keep
+#include "klog.h"
+#include "infra/symbol_resolver.h" // IWYU pragma: keep
 #include "kernel_compat.h"
 #include "ksu.h"
 
@@ -202,7 +203,26 @@ put_task:
 }
 
 struct key *init_session_keyring = NULL;
-extern int install_session_keyring_to_cred(struct cred *, struct key *);
+
+int (*ksu_mnt_want_write_fn)(struct vfsmount *) = NULL;
+void (*ksu_mnt_drop_write_fn)(struct vfsmount *) = NULL;
+int (*ksu_install_session_keyring_to_cred_fn)(struct cred *, struct key *) = NULL;
+int (*ksu_do_syslog_fn)(int type, char *buf, int len, int caller) = NULL;
+
+void ksu_compat_resolve_symbols(void)
+{
+    if (!ksu_mnt_want_write_fn)
+        ksu_mnt_want_write_fn = (void *)find_kernel_symbol_exact("mnt_want_write");
+    if (!ksu_mnt_drop_write_fn)
+        ksu_mnt_drop_write_fn = (void *)find_kernel_symbol_exact("mnt_drop_write");
+    if (!ksu_install_session_keyring_to_cred_fn)
+        ksu_install_session_keyring_to_cred_fn = (void *)find_kernel_symbol_exact("install_session_keyring_to_cred");
+    if (!ksu_do_syslog_fn)
+        ksu_do_syslog_fn = (void *)find_kernel_symbol_exact("do_syslog");
+    pr_info("ksu compat symbols: write=%px drop=%px keyring=%px syslog=%px\n",
+            (void *)ksu_mnt_want_write_fn, (void *)ksu_mnt_drop_write_fn,
+            (void *)ksu_install_session_keyring_to_cred_fn, (void *)ksu_do_syslog_fn);
+}
 
 void setup_ksu_cred_session_keyring(void)
 {
@@ -216,7 +236,10 @@ void setup_ksu_cred_session_keyring(void)
         return;
     }
 
-    install_session_keyring_to_cred(ksu_cred, init_session_keyring);
+    if (!ksu_install_session_keyring_to_cred_fn)
+        return;
+
+    ksu_install_session_keyring_to_cred_fn(ksu_cred, init_session_keyring);
 
     pr_info("kernel_compat: %s: install init_session_keyring to ksu_cred\n", __func__);
 }

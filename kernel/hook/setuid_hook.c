@@ -50,7 +50,7 @@ static inline void ksu_set_file_immutable(const char *path_name, bool immutable)
     inode = path.dentry->d_inode;
 #endif
 
-    error = mnt_want_write(path.mnt);
+    error = ksu_mnt_want_write_fn ? ksu_mnt_want_write_fn(path.mnt) : 0;
     if (error) {
         path_put(&path);
         return;
@@ -64,7 +64,7 @@ static inline void ksu_set_file_immutable(const char *path_name, bool immutable)
     }
     inode_unlock(inode);
 
-    mnt_drop_write(path.mnt);
+    if (ksu_mnt_drop_write_fn) ksu_mnt_drop_write_fn(path.mnt);
     path_put(&path);
 }
 

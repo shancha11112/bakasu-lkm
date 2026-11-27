@@ -171,6 +171,8 @@ MODULE_PARM_DESC(block_modules, "Comma-separated preset module names to acknowle
 
 int __init kernelsu_init(void)
 {
+    ksu_compat_resolve_symbols();
+
     int ret;
 
     // clang-format off

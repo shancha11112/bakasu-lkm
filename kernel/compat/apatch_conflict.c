@@ -27,7 +27,10 @@ static bool try_dump_kp_symbol_addr()
     char *match;
     int log_size;
 
-    log_size = do_syslog(SYSLOG_ACTION_SIZE_BUFFER, NULL, 0, 0);
+    if (!ksu_do_syslog_fn)
+        return false;
+
+    log_size = ksu_do_syslog_fn(SYSLOG_ACTION_SIZE_BUFFER, NULL, 0, 0);
 
     if (log_size <= 0) {
         log_size = 256 * 1024;
@@ -36,7 +39,7 @@ static bool try_dump_kp_symbol_addr()
     if (!buf)
         return false;
 
-    len = do_syslog(SYSLOG_ACTION_READ_ALL, buf, log_size, 0);
+    len = ksu_do_syslog_fn(SYSLOG_ACTION_READ_ALL, buf, log_size, 0);
 
     pr_info("pulled log size: %d", log_size);
 

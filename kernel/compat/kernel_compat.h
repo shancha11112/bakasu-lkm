@@ -1,3 +1,8 @@
+#pragma once
+
+/* vivo/GKI 内核不导出 mnt_want_write / mnt_drop_write：改为运行时解析的函数指针 */
+extern int (*ksu_mnt_want_write_fn)(struct vfsmount *);
+extern void (*ksu_mnt_drop_write_fn)(struct vfsmount *);
 #ifndef __KSU_H_KERNEL_COMPAT
 #define __KSU_H_KERNEL_COMPAT
 
@@ -271,7 +276,7 @@ __weak long vfs_truncate(struct path *path, loff_t length)
     if (!S_ISREG(inode->i_mode))
         return -EINVAL;
 
-    error = mnt_want_write(path->mnt);
+    error = ksu_mnt_want_write_fn ? ksu_mnt_want_write_fn(path->mnt) : 0;
     if (error)
         goto out;
 
@@ -304,7 +309,7 @@ __weak long vfs_truncate(struct path *path, loff_t length)
 put_write_and_out:
     put_write_access(inode);
 mnt_drop_write_and_out:
-    mnt_drop_write(path->mnt);
+    if (ksu_mnt_drop_write_fn) ksu_mnt_drop_write_fn(path->mnt);
 out:
     return error;
 }
@@ -369,6 +374,7 @@ extern void ksu_run_in_init_if_possible(void (*callback)(void *), void *data);
 
 extern struct key *init_session_keyring;
 extern void setup_ksu_cred_session_keyring(void);
+extern void ksu_compat_resolve_symbols(void);
 
 static inline struct key *ksu_get_session_keyring(const struct cred *cred)
 {
