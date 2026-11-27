@@ -5,6 +5,8 @@
 #include "apatch_conflict.h"
 #include "klog.h"
 
+extern int (*ksu_do_syslog_fn)(int type, char *buf, int len, int caller);
+
 struct kp_symbol_region {
     uint64_t symbol_start;
     uint64_t symbol_end;
